@@ -175,10 +175,3 @@ namespace NoxMcp
     std::string GenerateToken();
     std::string Base64(const uint8_t* data, size_t size);
 }
-
-namespace Nox
-{
-    using ConsoleAccess = NoxMcp::ToolAccess;
-    inline const char* ToString(NoxMcp::ToolAccess access) { return NoxMcp::ToString(access); }
-    namespace Mcp = NoxMcp;
-}
