@@ -59,3 +59,7 @@ scripts\setup_build.bat --msvc
 ```
 
 Open **`build\NoxMcp.slnx`** in **JetBrains Rider** (or Visual Studio 2026) and build/run **`NoxMcpTest`**.
+
+## License
+
+MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
