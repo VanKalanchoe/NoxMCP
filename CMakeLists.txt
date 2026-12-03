@@ -20,13 +20,15 @@ option(NOXMCP_BUILD_TESTS "Build standalone NoxMcp test executable (NoxMcpTest)"
 # -----------------------------------------------------------------------------
 set(NOXMCP_HTTPLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/vendors/cpp-httplib" CACHE PATH "Path to cpp-httplib directory")
 if(NOT EXISTS "${NOXMCP_HTTPLIB_DIR}/httplib.h")
-    message(FATAL_ERROR "cpp-httplib not found in '${NOXMCP_HTTPLIB_DIR}'. Run scripts/install_dependencies.bat first.")
+    message(FATAL_ERROR "cpp-httplib not found in '${NOXMCP_HTTPLIB_DIR}'. Run scripts/install_dependencies.bat (Windows) or scripts/install_dependencies.sh (macOS) first.")
 endif()
 
 set(NOXMCP_JSON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/vendors/nlohmann" CACHE PATH "Path to nlohmann/json.hpp directory")
 if(NOT EXISTS "${NOXMCP_JSON_DIR}/json.hpp")
-    message(FATAL_ERROR "nlohmann/json.hpp not found in '${NOXMCP_JSON_DIR}'. Run scripts/install_dependencies.bat first.")
+    message(FATAL_ERROR "nlohmann/json.hpp not found in '${NOXMCP_JSON_DIR}'. Run scripts/install_dependencies.bat (Windows) or scripts/install_dependencies.sh (macOS) first.")
 endif()
+
+find_package(Threads REQUIRED)
 
 # -----------------------------------------------------------------------------
 # Core NoxMcp Library
@@ -59,6 +61,8 @@ target_compile_definitions(NoxMcp
         _CRT_SECURE_NO_WARNINGS
 )
 
+target_link_libraries(NoxMcp PUBLIC Threads::Threads)
+
 if(WIN32)
     target_link_libraries(NoxMcp PUBLIC ws2_32 bcrypt)
 endif()
@@ -67,6 +71,7 @@ endif()
 # Standalone Tests (tests/NoxMcpTest)
 # -----------------------------------------------------------------------------
 if(NOXMCP_BUILD_TESTS)
+    enable_testing()
     add_executable(NoxMcpTest tests/NoxMcpTest/main.cpp)
     target_include_directories(NoxMcpTest PRIVATE "${NOXMCP_HTTPLIB_DIR}")
     target_compile_definitions(NoxMcpTest PRIVATE
@@ -75,4 +80,5 @@ if(NOXMCP_BUILD_TESTS)
         _CRT_SECURE_NO_WARNINGS
     )
     target_link_libraries(NoxMcpTest PRIVATE NoxMcp::Core)
+    add_test(NAME NoxMcpTest COMMAND NoxMcpTest)
 endif()
