@@ -9,7 +9,7 @@ BUILD_DIR="${ROOT_DIR}/build"
 #   --release  Configure Release build type (default: Debug, for single-config generators)
 #   --debug    Configure Debug build type
 # Any other arguments are forwarded directly to CMake (e.g. -DNOXMCP_BUILD_TESTS=OFF).
-USE_XCODE=0
+USE_XCODE=1
 BUILD_TYPE="Debug"
 EXTRA_ARGS=()
 
