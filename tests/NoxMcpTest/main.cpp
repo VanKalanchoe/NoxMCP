@@ -510,6 +510,58 @@ static void TestMcpInputPlayer()
         CHECK(has(end.Keys, 26, false) && player.Empty(), "W released when the last hold ends");
     }
 
+    // A sequence: holds with delays start after them, each for its own time.
+    {
+        InputPlayer player;
+        InputPlayer::Hold click, key;
+        click.Buttons = { 1 };
+        click.Duration = 0.1;
+        click.HasPosition = true;
+        click.X = 0.25f;
+        click.Y = 0.75f;
+        click.Text = "Ann";
+        key.Keys = { 26 };
+        key.Duration = 0.2;
+        key.Delay = 0.5;
+        const uint64_t first = player.Add(click), second = player.Add(key);
+        double clickEnd = -1.0, keyStart = -1.0, keyEnd = -1.0;
+        int positioned = 0;
+        std::string typed;
+        std::vector<uint64_t> finished;
+        for (int i = 0; i < 60; ++i)
+        {
+            const InputPlayer::Frame step = player.Advance(100.0 + i * frame);
+            positioned += step.HasPosition && step.X == 0.25f && step.Y == 0.75f;
+            typed += step.Text;
+            if (has(step.Buttons, 1, false)) clickEnd = i * frame;
+            if (has(step.Keys, 26, true)) keyStart = i * frame;
+            if (has(step.Keys, 26, false)) keyEnd = i * frame;
+            finished.insert(finished.end(), step.Finished.begin(), step.Finished.end());
+        }
+        CHECK(std::abs(clickEnd - 0.1) < 0.02 && std::abs(keyStart - 0.5) < 0.02 && std::abs(keyEnd - 0.7) < 0.02,
+              "a sequence: the click ends at {:.2f} s, the key goes down at {:.2f} s and up at {:.2f} s", clickEnd, keyStart, keyEnd);
+        CHECK(positioned >= 6 && positioned <= 7, "the cursor is held as long as the click: {} frames", positioned);
+        CHECK(typed == "Ann", "text is typed once");
+        CHECK(finished == std::vector<uint64_t>({ first, second }) && player.Empty(), "both holds are answered, in order");
+    }
+
+    // Two positions at once: the one that started last holds the cursor; then the first has it back.
+    {
+        InputPlayer player;
+        InputPlayer::Hold aim, click;
+        aim.HasPosition = click.HasPosition = true;
+        aim.X = 0.1f;
+        click.X = 0.9f;
+        aim.Duration = 1.0;
+        click.Duration = 0.2;
+        click.Delay = 0.5;
+        player.Add(aim);
+        player.Add(click);
+        const float before = player.Advance(0.0).X, during = player.Advance(0.6).X, after = player.Advance(0.9).X;
+        CHECK(before == 0.1f && during == 0.9f && after == 0.1f, "two cursor holds: {} {} {}", before, during, after);
+        CHECK(!player.Advance(1.1).HasPosition && player.Empty(), "nobody holds the cursor at the end");
+    }
+
     // Clear (Play ended): everything down comes back as a release; every hold is finished.
     {
         InputPlayer player;

@@ -10,6 +10,7 @@ namespace NoxMcp
         active.Id = m_NextId++;
         active.Input = std::move(hold);
         active.Input.Duration = std::max(0.0, active.Input.Duration);
+        active.Input.Delay = std::max(0.0, active.Input.Delay);
         m_Holds.push_back(std::move(active));
         return m_Holds.back().Id;
     }
@@ -55,13 +56,30 @@ namespace NoxMcp
             else
                 ++it;
         }
+        double positionStart = 0.0;
         for (Active& active : m_Holds)
         {
+            if (!active.Queued)
+            {
+                active.Queued = true;
+                active.QueuedAt = now;
+            }
             if (!active.Started)
             {
+                // (half a microsecond of slack: a delay that is a sum of durations must not miss its frame to rounding)
+                if (now - active.QueuedAt + 5e-7 < active.Input.Delay)
+                    continue;
                 active.Started = true;
                 active.Start = now;
                 Press(frame, active.Input, true);
+                frame.Text += active.Input.Text;
+            }
+            if (active.Input.HasPosition && (!frame.HasPosition || active.Start >= positionStart))
+            {
+                frame.HasPosition = true;
+                frame.X = active.Input.X;
+                frame.Y = active.Input.Y;
+                positionStart = active.Start;
             }
             // How far through its time the hold is: the motion that belongs to the time gone by so far (a hold of no time: all of it in
             // its one frame).
